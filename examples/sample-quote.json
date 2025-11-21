@@ -1,0 +1,107 @@
+{
+  "reference": "DEV-2411-A1B2C3",
+  "userId": "user_123",
+  "status": "PENDING_REVIEW",
+  "subtotal": 2080,
+  "travelFee": 0,
+  "nightSurcharge": 0,
+  "discount": 0,
+  "total": 2080,
+  "distanceKm": 15,
+  "distanceAddress": "12 rue de Paris, 75001 Paris",
+  "clientNotes": "Rénovation complète de la salle de bain. Accès par escalier au 3ème étage.",
+  "validUntil": "2024-12-21T00:00:00.000Z",
+  "items": [
+    {
+      "serviceId": "sdb-1",
+      "name": "WC / sanibroyeur",
+      "description": "Remplacement WC existant",
+      "quantity": 1,
+      "unitPrice": 250,
+      "unit": "unité",
+      "total": 250,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "sdb-2",
+      "name": "Robinetterie",
+      "description": "Mitigeur lavabo + mitigeur douche",
+      "quantity": 2,
+      "unitPrice": 150,
+      "unit": "unité",
+      "total": 300,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "sdb-3",
+      "name": "Meuble SDB",
+      "description": "Meuble vasque 80cm",
+      "quantity": 1,
+      "unitPrice": 350,
+      "unit": "unité",
+      "total": 350,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "sdb-4",
+      "name": "Receveur douche",
+      "description": "Receveur 80x120 extra plat",
+      "quantity": 1,
+      "unitPrice": 250,
+      "unit": "unité",
+      "total": 250,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "sdb-6",
+      "name": "Paroi douche",
+      "description": "Paroi fixe 120cm",
+      "quantity": 1,
+      "unitPrice": 150,
+      "unit": "paroi",
+      "total": 150,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "pein-1",
+      "name": "Rebouchage",
+      "description": "Murs salle de bain",
+      "quantity": 12,
+      "unitPrice": 30,
+      "unit": "m²",
+      "total": 360,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "pein-3",
+      "name": "Peinture",
+      "description": "Peinture spéciale pièce humide",
+      "quantity": 12,
+      "unitPrice": 10,
+      "unit": "m²",
+      "total": 120,
+      "isNightRate": false
+    },
+    {
+      "serviceId": "maconnerie-1",
+      "name": "Carrelage",
+      "description": "Sol salle de bain",
+      "quantity": 4,
+      "unitPrice": 70,
+      "unit": "m²",
+      "total": 280,
+      "isNightRate": false
+    }
+  ],
+  "user": {
+    "name": "Jean Dupont",
+    "email": "jean.dupont@email.fr",
+    "phone": "06 12 34 56 78"
+  },
+  "address": {
+    "street": "12 rue de Paris",
+    "city": "Paris",
+    "postalCode": "75001",
+    "country": "France"
+  }
+}

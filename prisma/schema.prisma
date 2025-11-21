@@ -1,0 +1,401 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== USERS ====================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?
+  role          UserRole  @default(CLIENT)
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  addresses     Address[]
+  quotes        Quote[]
+  complaints    Complaint[]
+  payments      Payment[]
+  adminNotes    AdminNote[]   @relation("AuthorNotes")
+  receivedNotes AdminNote[]   @relation("UserNotes")
+
+  @@map("users")
+}
+
+enum UserRole {
+  CLIENT
+  ADMIN
+  SUPER_ADMIN
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  street     String
+  city       String
+  postalCode String
+  country    String   @default("France")
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quotes Quote[]
+
+  @@map("addresses")
+}
+
+// ==================== SERVICES ====================
+
+model ServiceCategory {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  slug        String        @unique
+  description String?
+  icon        String?
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  services ServiceItem[]
+
+  @@map("service_categories")
+}
+
+model ServiceItem {
+  id          String   @id @default(cuid())
+  categoryId  String
+  name        String
+  description String?
+  price       Float
+  unit        String   @default("unité")
+  nightRate   Float?   // % surcharge nuit/weekend
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category   ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  quoteItems QuoteItem[]
+
+  @@map("service_items")
+}
+
+// ==================== QUOTES ====================
+
+model Quote {
+  id              String      @id @default(cuid())
+  reference       String      @unique
+  userId          String
+  addressId       String?
+  status          QuoteStatus @default(DRAFT)
+
+  // Amounts
+  subtotal        Float       @default(0)
+  travelFee       Float       @default(0)
+  nightSurcharge  Float       @default(0)
+  discount        Float       @default(0)
+  total           Float       @default(0)
+
+  // Distance
+  distanceKm      Float?
+  distanceAddress String?
+
+  // Dates
+  validUntil      DateTime?
+  signedAt        DateTime?
+  signatureData   String?     // Base64 signature
+
+  // Notes
+  clientNotes     String?
+  adminNotes      String?
+
+  // Files
+  photos          String[]    // URLs
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address      Address?       @relation(fields: [addressId], references: [id])
+  items        QuoteItem[]
+  invoice      Invoice?
+  payments     Payment[]
+  workProgress WorkProgress[]
+  complaints   Complaint[]
+
+  @@map("quotes")
+}
+
+enum QuoteStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  SIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+model QuoteItem {
+  id          String   @id @default(cuid())
+  quoteId     String
+  serviceId   String?
+  name        String
+  description String?
+  quantity    Float    @default(1)
+  unitPrice   Float
+  unit        String   @default("unité")
+  total       Float
+  isNightRate Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  quote   Quote        @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  service ServiceItem? @relation(fields: [serviceId], references: [id])
+
+  @@map("quote_items")
+}
+
+// ==================== INVOICES & PAYMENTS ====================
+
+model Invoice {
+  id            String        @id @default(cuid())
+  quoteId       String        @unique
+  reference     String        @unique
+  status        InvoiceStatus @default(DRAFT)
+
+  subtotal      Float
+  travelFee     Float         @default(0)
+  discount      Float         @default(0)
+  taxRate       Float         @default(20)
+  taxAmount     Float
+  total         Float
+
+  dueDate       DateTime?
+  paidAt        DateTime?
+
+  pdfUrl        String?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  quote    Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@map("invoices")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  userId          String
+  quoteId         String?
+  invoiceId       String?
+
+  type            PaymentType
+  amount          Float
+  status          PaymentStatus @default(PENDING)
+
+  stripePaymentId String?       @unique
+  stripeIntentId  String?
+
+  paidAt          DateTime?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quote   Quote?   @relation(fields: [quoteId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
+
+  @@map("payments")
+}
+
+enum PaymentType {
+  DEPOSIT      // Acompte
+  FINAL        // Paiement final
+  FULL         // Paiement intégral
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+// ==================== WORK PROGRESS ====================
+
+model WorkProgress {
+  id          String             @id @default(cuid())
+  quoteId     String
+  status      WorkProgressStatus
+  title       String
+  description String?
+  photos      String[]
+  completedAt DateTime?
+  createdAt   DateTime           @default(now())
+
+  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@map("work_progress")
+}
+
+enum WorkProgressStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+}
+
+// ==================== COMPLAINTS ====================
+
+model Complaint {
+  id          String          @id @default(cuid())
+  userId      String
+  quoteId     String?
+  subject     String
+  message     String
+  status      ComplaintStatus @default(OPEN)
+  response    String?
+  resolvedAt  DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quote Quote? @relation(fields: [quoteId], references: [id])
+
+  @@map("complaints")
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+// ==================== BLOG ====================
+
+model BlogCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  posts BlogPost[]
+
+  @@map("blog_categories")
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  categoryId  String?
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String
+  coverImage  String?
+  published   Boolean  @default(false)
+  publishedAt DateTime?
+  metaTitle   String?
+  metaDesc    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category BlogCategory? @relation(fields: [categoryId], references: [id])
+
+  @@map("blog_posts")
+}
+
+// ==================== GALLERY ====================
+
+model GalleryAlbum {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  coverImage  String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  images GalleryImage[]
+
+  @@map("gallery_albums")
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  albumId   String
+  url       String
+  title     String?
+  alt       String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  album GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@map("gallery_images")
+}
+
+// ==================== ADMIN NOTES ====================
+
+model AdminNote {
+  id        String   @id @default(cuid())
+  authorId  String
+  userId    String?
+  content   String
+  createdAt DateTime @default(now())
+
+  author User  @relation("AuthorNotes", fields: [authorId], references: [id], onDelete: Cascade)
+  user   User? @relation("UserNotes", fields: [userId], references: [id])
+
+  @@map("admin_notes")
+}
+
+// ==================== FAQ ====================
+
+model FAQ {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("faqs")
+}
+
+// ==================== CONTACT ====================
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
+}
