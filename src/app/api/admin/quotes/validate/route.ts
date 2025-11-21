@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { QuoteStatus } from "@prisma/client";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import prisma from "@/lib/db";
 
@@ -30,16 +31,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Devis non trouvé" }, { status: 404 });
     }
 
-    let newStatus: string;
+    let newStatus: QuoteStatus;
     switch (action) {
       case "approve":
-        newStatus = "APPROVED";
+        newStatus = QuoteStatus.APPROVED;
         break;
       case "reject":
-        newStatus = "REJECTED";
+        newStatus = QuoteStatus.REJECTED;
         break;
       case "complete":
-        newStatus = "COMPLETED";
+        newStatus = QuoteStatus.COMPLETED;
         break;
       default:
         return NextResponse.json({ error: "Action invalide" }, { status: 400 });
